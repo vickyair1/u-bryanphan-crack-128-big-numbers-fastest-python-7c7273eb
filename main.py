@@ -1,3 +1,4 @@
+# Crack 128: primorial-gcd strip, Fermat/MR cheap stages, batch TD, p-1, CRT-packed Pollard-Brent.
 import sys,math,time
 T0=time.perf_counter()
 gcd=math.gcd;isqrt=math.isqrt
