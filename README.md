@@ -10,24 +10,29 @@ Factors up to 128 integers below 2^62 into primes, optimizing CPU time.
 
 ## How it works
 
-1. **Batch primorial GCD** — the product of all primes up to 100000 is
-   embedded in `main.py`. A product tree of the inputs plus a remainder
-   tree yields `primorial mod x_i` for every input using only C-speed
-   big-integer operations; one `gcd` per input strips every prime factor
-   up to 100000 at once.
-2. **Deterministic Miller-Rabin** for `< 2^64` (known 7-base set) decides
+1. **Primorial GCD strip** — one gcd against the product of all primes up to
+   1000 removes tiny factors from every input at C speed.
+2. **Perfect-power and Fermat probes** — exact square/cube roots and a short
+   Fermat search split prime powers and close-factor semiprimes instantly.
+3. **Deterministic Miller-Rabin** for `< 2^64` (known 7-base set) decides
    primality of the remainders.
-3. **Perfect-power shortcut** — exact square/cube root checks split prime
-   powers instantly.
-4. **Pollard-Brent** with batched gcd and deterministic restarts splits
-   the remaining hard composites.
+4. **Deeper Fermat + batch trial division** — a remainder tree against the
+   primorial of primes up to 50000 (generated only when needed) strips every
+   prime factor up to 50000 from all remaining composites at once.
+5. **Pollard p-1** (stage bound 120, deeper 600 when rho is not resolving)
+   catches factors whose `p-1` is smooth.
+6. **CRT-packed Pollard-Brent** — four composites share one rho walk modulo
+   their product, with batched gcd, shrinking groups as numbers resolve, and
+   regrouping between Brent blocks. Stages adapt: if rho is resolving most
+   numbers it keeps going; otherwise p-1/Fermat interleave first.
 
 Pure standard library; no external binaries, no compiled helpers.
 
 ## Usage
 
 Input: first line `N`, then `N` integers. Output: `N` lines of prime
-factors in non-decreasing order, space-separated.
+factors in non-decreasing order, space-separated. With no piped stdin,
+`/input/<id>.in` is read instead.
 
 ```sh
 printf '3\n360\n999999937\n1000000016000000063\n' | python3 main.py
@@ -35,15 +40,3 @@ printf '3\n360\n999999937\n1000000016000000063\n' | python3 main.py
 # 999999937
 # 1000000007 1000000009
 ```
-
-A file path argument is also accepted. With no piped stdin, every
-`/input/<id>.in` is factored to `/output/<id>.out`.
-
-`bench.py` runs synthetic worst cases (128 primes near 2^62, 128 random
-62-bit integers, mixed prime powers/smooth/medium semiprimes, 128 hard
-semiprimes with ~2e9 factors) and verifies every factorization by
-multiplying back and re-checking primality independently.
-
-## License
-
-MIT — see `LICENSE`.
